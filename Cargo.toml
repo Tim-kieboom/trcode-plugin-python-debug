@@ -1,0 +1,23 @@
+[package]
+name = "trcode-plugin-python-debug"
+description = "The debugger of Python for TerminalCode: debugpy, started on the file in front"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["Tim Kieboom"]
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# The plugin API of the editor. Plugin API 1.16 (a plugin that is a debugger) is not in a release
+# yet, so this is the editor's checkout next to this one; when the editor is released it becomes
+# `{ git = "https://github.com/Tim-kieboom/TerminalCode", tag = "plugin-api-1.16" }`, bumped by
+# hand with `abi` in manifest.toml when the API changes.
+trcode-plugin-api = { path = "../TerminalCode/crates/plugin-api" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+toml = "1"

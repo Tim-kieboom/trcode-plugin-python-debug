@@ -1,0 +1,25 @@
+id = "python-debug"
+name = "Python Debugger"
+version = "0.1.0"
+abi = "1.16"
+wasm = "python_debug.wasm"
+# It has no pane: it only says how to debug a file.
+view = false
+tags = ["debugger", "python"]
+# It starts the adapter and gives it settings; it runs no command of its own (there is no build).
+capabilities = ["debug.adapter"]
+
+[debugger]
+extensions = ["py"]
+# debugpy's adapter speaks the Debug Adapter Protocol on its standard input and output. It is
+# started by the Python that has debugpy, which is also the Python that runs the file.
+command = ["python3", "-m", "debugpy.adapter"]
+# What debugpy takes as the arguments of `launch` that the plugin gives. The program runs in the
+# editor's terminal tab (`console = "integratedTerminal"` makes debugpy ask the editor for that).
+launch_keys = ["program", "args", "cwd", "console", "stopOnEntry", "justMyCode"]
+
+[[debugger.requires]]
+command = "python3"
+# Python 3.8 or later, with debugpy: the command fails (and says why in `message`) when either is missing.
+args = ["-c", "import sys; assert sys.version_info >= (3, 8); import debugpy"]
+message = "debugging Python needs Python 3.8 or later and the debugpy package (pip install debugpy), for the python3 on the PATH"
