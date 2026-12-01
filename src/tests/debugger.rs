@@ -143,3 +143,21 @@ fn every_key_of_the_settings_is_one_the_manifest_lists_and_it_asks_for_no_comman
     );
     assert!(manifest.get("run").is_none());
 }
+
+#[test]
+fn on_windows_the_interpreter_is_python_and_is_what_is_looked_for() {
+    let manifest: toml::Table = include_str!("../../manifest.toml").parse().unwrap();
+    let debugger = &manifest["debugger"];
+
+    assert_eq!(debugger["command"][0].as_str(), Some("python3"));
+    assert_eq!(debugger["windows"]["command"][0].as_str(), Some("python"));
+    assert_eq!(
+        debugger["windows"]["requires"][0]["command"].as_str(),
+        Some("python")
+    );
+    assert_eq!(
+        debugger["windows"]["command"].as_array().unwrap()[1..],
+        debugger["command"].as_array().unwrap()[1..],
+        "the same arguments"
+    );
+}
