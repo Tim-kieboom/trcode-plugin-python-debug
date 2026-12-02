@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use trcode_plugin_api::{FromPlugin, Plugin, ToPlugin};
+use trcode_plugin_api::{DebugConfig, FromPlugin, Plugin, ToPlugin};
 
 use crate::PythonDebug;
 
@@ -10,6 +10,18 @@ fn prepare(file: &str, root: &str, platform: &str) -> FromPlugin {
         root: root.to_owned(),
         platform: platform.to_owned(),
         config: None,
+    });
+    assert_eq!(answers.len(), 1);
+    answers.remove(0)
+}
+
+fn prepare_with(file: &str, config: DebugConfig) -> FromPlugin {
+    let mut answers = PythonDebug.handle(ToPlugin::DebugPrepare {
+        request: 3,
+        file: file.to_owned(),
+        root: "/p".to_owned(),
+        platform: "linux-x86_64".to_owned(),
+        config: Some(Box::new(config)),
     });
     assert_eq!(answers.len(), 1);
     answers.remove(0)
@@ -160,4 +172,35 @@ fn on_windows_the_interpreter_is_python_and_is_what_is_looked_for() {
         debugger["command"].as_array().unwrap()[1..],
         "the same arguments"
     );
+}
+
+#[test]
+fn the_arguments_variables_and_folder_of_a_run_configuration_are_what_the_program_gets() {
+    let mut config = DebugConfig::new("tools/run.py");
+    config.args = vec!["--fast".to_owned(), "a b".to_owned()];
+    config.env = vec![
+        "MODE=test".to_owned(),
+        "EMPTY=".to_owned(),
+        "NOT_A_PAIR".to_owned(),
+    ];
+    config.cwd = "/p/sub".to_owned();
+
+    let settings = settings_of(&state_of(prepare_with("tools/run.py", config)));
+
+    assert_eq!(settings["args"], json!(["--fast", "a b"]));
+    assert_eq!(settings["env"], json!({ "MODE": "test", "EMPTY": "" }));
+    assert_eq!(settings["cwd"], "/p/sub");
+}
+
+#[test]
+fn without_variables_the_settings_have_no_env_and_a_run_configuration_with_no_folder_runs_in_the_project()
+ {
+    let mut config = DebugConfig::new("tools/run.py");
+    config.args = vec!["x".to_owned()];
+
+    let settings = settings_of(&state_of(prepare_with("tools/run.py", config)));
+
+    assert!(settings.get("env").is_none(), "{settings}");
+    assert_eq!(settings["cwd"], "/p");
+    assert_eq!(settings["args"], json!(["x"]));
 }

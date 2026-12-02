@@ -16,7 +16,7 @@ extensions = ["py"]
 command = ["python3", "-m", "debugpy.adapter"]
 # What debugpy takes as the arguments of `launch` that the plugin gives. The program runs in the
 # editor's terminal tab (`console = "integratedTerminal"` makes debugpy ask the editor for that).
-launch_keys = ["program", "args", "cwd", "console", "stopOnEntry", "justMyCode"]
+launch_keys = ["program", "args", "cwd", "console", "stopOnEntry", "justMyCode", "env"]
 
 [[debugger.requires]]
 command = "python3"

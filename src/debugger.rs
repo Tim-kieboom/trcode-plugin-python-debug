@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use trcode_plugin_api::{FromPlugin, Plugin, ToPlugin};
+use serde_json::{Map, Value};
+use trcode_plugin_api::{DebugConfig, FromPlugin, Plugin, ToPlugin};
 
 /// What the plugin keeps from the first call for the second: the editor hands it back.
 #[derive(Debug, Serialize, Deserialize)]
@@ -9,6 +10,13 @@ struct State {
     program: String,
     /// The folder it runs in, as a whole path.
     cwd: String,
+    /// Arguments of the program, from the run configuration the editor was told of (the
+    /// `[[debug]]` entry of `.trcode/launch.toml` for the file), when there is one.
+    #[serde(default)]
+    args: Vec<String>,
+    /// Variables as `NAME=value`, from the same.
+    #[serde(default)]
+    env: Vec<String>,
 }
 
 #[derive(Debug, Default)]
@@ -22,8 +30,9 @@ impl Plugin for PythonDebug {
                 file,
                 root,
                 platform,
+                config,
                 ..
-            } => vec![prepare(request, &file, &root, &platform)],
+            } => vec![prepare(request, &file, &root, &platform, config.as_deref())],
             ToPlugin::DebugLaunch { request, state } => vec![launch(request, &state)],
             _ => Vec::new(),
         }
@@ -38,7 +47,13 @@ fn failed(request: u64, message: impl Into<String>) -> FromPlugin {
 }
 
 /// The first call: there is nothing to build, the file in front is the program.
-fn prepare(request: u64, file: &str, root: &str, platform: &str) -> FromPlugin {
+fn prepare(
+    request: u64,
+    file: &str,
+    root: &str,
+    platform: &str,
+    config: Option<&DebugConfig>,
+) -> FromPlugin {
     if file.is_empty() {
         return failed(
             request,
@@ -50,7 +65,9 @@ fn prepare(request: u64, file: &str, root: &str, platform: &str) -> FromPlugin {
     }
     let state = State {
         program: join(root, file, platform),
-        cwd: root.to_owned(),
+        cwd: folder_of(root, config),
+        args: config.map(|config| config.args.clone()).unwrap_or_default(),
+        env: config.map(|config| config.env.clone()).unwrap_or_default(),
     };
     FromPlugin::DebugBuild {
         request,
@@ -67,9 +84,9 @@ fn launch(request: u64, state: &str) -> FromPlugin {
             "the editor handed back what the plugin did not give it",
         );
     };
-    let settings = json!({
+    let mut settings = json!({
         "program": state.program,
-        "args": [],
+        "args": state.args,
         "cwd": state.cwd,
         // debugpy asks the editor to start the program in its terminal tab, so it can be typed to.
         "console": "integratedTerminal",
@@ -77,10 +94,30 @@ fn launch(request: u64, state: &str) -> FromPlugin {
         // Stops in the code of the project, not in the libraries it calls.
         "justMyCode": true,
     });
+    if !state.env.is_empty() {
+        settings["env"] = Value::Object(variables(&state.env));
+    }
     FromPlugin::DebugSettings {
         request,
         settings: settings.to_string(),
     }
+}
+
+/// The folder the program runs in: the one the run configuration names, or else the project's.
+fn folder_of(root: &str, config: Option<&DebugConfig>) -> String {
+    match config.map(|config| config.cwd.as_str()) {
+        Some(cwd) if !cwd.is_empty() => cwd.to_owned(),
+        _ => root.to_owned(),
+    }
+}
+
+/// `NAME=value` pairs as the object the adapter takes.
+fn variables(pairs: &[String]) -> Map<String, Value> {
+    pairs
+        .iter()
+        .filter_map(|pair| pair.split_once('='))
+        .map(|(name, value)| (name.to_owned(), Value::String(value.to_owned())))
+        .collect()
 }
 
 /// `file` (from the root, with `/`) as a whole path under `root`, with the separator of the
