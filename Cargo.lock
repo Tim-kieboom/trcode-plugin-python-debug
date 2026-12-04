@@ -178,7 +178,8 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "trcode-plugin-api"
-version = "0.23.0"
+version = "0.24.0"
+source = "git+https://github.com/Tim-kieboom/TerminalCode?tag=plugin-api-1.16#771324ac45f9acd74a29ed6c2cd120a1e97f0b47"
 dependencies = [
  "serde",
  "serde_json",

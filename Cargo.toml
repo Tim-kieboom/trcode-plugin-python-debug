@@ -11,11 +11,9 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# The plugin API of the editor. Plugin API 1.16 (a plugin that is a debugger) is not in a release
-# yet, so this is the editor's checkout next to this one; when the editor is released it becomes
-# `{ git = "https://github.com/Tim-kieboom/TerminalCode", tag = "plugin-api-1.16" }`, bumped by
-# hand with `abi` in manifest.toml when the API changes.
-trcode-plugin-api = { path = "../TerminalCode/crates/plugin-api" }
+# The plugin API of the editor, at the tag of the version of `abi` in manifest.toml (bumped by hand
+# with it when the API changes).
+trcode-plugin-api = { git = "https://github.com/Tim-kieboom/TerminalCode", tag = "plugin-api-1.16" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

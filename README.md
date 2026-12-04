@@ -21,9 +21,9 @@ The editor checks this before it starts and says what is missing.
 
 ## Not yet
 
-Arguments and variables for a run (`.trcode/launch.toml` for a file that a plugin debugs is
-not built yet), attaching to a process, and modules (`python -m`). On Windows the interpreter is `python` (the manifest says so with `[debugger.windows]`); that
-is not tried on Windows yet.
+Attaching to a process, and modules (`python -m`). This first release has been tried against a
+stand-in adapter, not yet against a real `debugpy`, and not on Windows (there the interpreter is
+`python`; the manifest says so with `[debugger.windows]`): reports are welcome.
 
 ## Building
 
